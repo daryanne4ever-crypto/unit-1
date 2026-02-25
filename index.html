@@ -1,0 +1,640 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>International Registration Chat System</title>
+  <style>
+    :root {
+      --primary-violet: #6A0DAD;
+      --bg-dark: #111111;
+      --bg-dark-2: #1E1E2F;
+      --accent-violet: #B57EDC;
+      --success: #4CAF50;
+      --error: #E53935;
+      --text-light: #F5F5F5;
+      --muted: #c6c2d7;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      background: radial-gradient(circle at top, #24123f 0%, var(--bg-dark) 50%);
+      color: var(--text-light);
+      font-family: Inter, "Segoe UI", Arial, sans-serif;
+      display: flex;
+      justify-content: center;
+      padding: 18px;
+    }
+
+    .app {
+      width: min(960px, 100%);
+      background: rgba(30, 30, 47, 0.88);
+      border: 1px solid rgba(181, 126, 220, 0.3);
+      border-radius: 18px;
+      box-shadow: 0 18px 52px rgba(0, 0, 0, 0.45);
+      display: grid;
+      grid-template-rows: auto auto 1fr auto auto;
+      overflow: hidden;
+    }
+
+    .header {
+      padding: 16px 20px;
+      background: linear-gradient(140deg, #2b1250, #10091f);
+      border-bottom: 1px solid rgba(181, 126, 220, 0.22);
+    }
+
+    .header h1 {
+      margin: 0 0 8px;
+      color: var(--accent-violet);
+      font-size: 1.2rem;
+    }
+
+    .status-row {
+      display: flex;
+      justify-content: space-between;
+      gap: 10px;
+      color: var(--muted);
+      font-size: 0.92rem;
+    }
+
+    .progress-wrap {
+      padding: 12px 20px;
+      border-bottom: 1px solid rgba(181, 126, 220, 0.18);
+    }
+
+    .progress-track {
+      height: 10px;
+      background: rgba(181, 126, 220, 0.22);
+      border-radius: 999px;
+      overflow: hidden;
+    }
+
+    .progress-bar {
+      width: 0;
+      height: 100%;
+      background: linear-gradient(90deg, var(--primary-violet), var(--accent-violet));
+      transition: width 260ms ease;
+    }
+
+    .chat-area {
+      max-height: min(58vh, 620px);
+      overflow-y: auto;
+      padding: 18px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      background: rgba(0, 0, 0, 0.18);
+      scroll-behavior: smooth;
+    }
+
+    .msg {
+      max-width: min(80%, 620px);
+      border-radius: 16px;
+      padding: 12px 14px;
+      line-height: 1.4;
+      animation: fadeIn 240ms ease both;
+      box-shadow: 0 4px 18px rgba(0, 0, 0, 0.26);
+      white-space: pre-wrap;
+    }
+
+    .ai-msg {
+      align-self: flex-start;
+      background: var(--primary-violet);
+      border-top-left-radius: 6px;
+    }
+
+    .student-msg {
+      align-self: flex-end;
+      background: var(--bg-dark-2);
+      border-top-right-radius: 6px;
+      border: 1px solid rgba(181, 126, 220, 0.28);
+    }
+
+    .helper, .meta {
+      margin: 0;
+      padding: 0 20px 8px;
+      min-height: 20px;
+      color: var(--muted);
+      font-size: 0.92rem;
+    }
+
+    .helper.success { color: var(--success); }
+    .helper.error { color: var(--error); }
+
+    .listening {
+      color: var(--accent-violet);
+      font-weight: 700;
+      animation: pulse 1s infinite;
+    }
+
+    .city-input-wrap {
+      padding: 0 20px 12px;
+      display: none;
+      gap: 10px;
+      align-items: center;
+      flex-wrap: wrap;
+    }
+
+    .city-input-wrap input {
+      flex: 1;
+      min-width: 220px;
+      padding: 10px 12px;
+      border-radius: 10px;
+      border: 1px solid rgba(181, 126, 220, 0.5);
+      background: #131321;
+      color: var(--text-light);
+    }
+
+    .controls {
+      padding: 14px 18px 18px;
+      border-top: 1px solid rgba(181, 126, 220, 0.18);
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+      background: rgba(17, 17, 17, 0.5);
+    }
+
+    button {
+      border: 1px solid rgba(181, 126, 220, 0.35);
+      color: var(--text-light);
+      background: #2a2143;
+      padding: 10px 14px;
+      border-radius: 999px;
+      cursor: pointer;
+      font-weight: 600;
+      transition: transform 120ms ease, filter 120ms ease, opacity 120ms ease;
+    }
+
+    button.primary {
+      background: linear-gradient(135deg, #6A0DAD, #8c48be);
+    }
+
+    button.success {
+      background: #2d6a31;
+      border-color: #428a47;
+    }
+
+    button:disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
+      transform: none;
+    }
+
+    button:not(:disabled):hover {
+      transform: translateY(-1px);
+      filter: brightness(1.06);
+    }
+
+    .summary {
+      display: none;
+      padding: 18px 20px 24px;
+      animation: fadeIn 240ms ease both;
+    }
+
+    .summary h2 {
+      margin: 0 0 8px;
+      color: var(--accent-violet);
+    }
+
+    .summary-card {
+      margin-top: 10px;
+      padding: 14px;
+      border-radius: 14px;
+      border: 1px solid rgba(181, 126, 220, 0.3);
+      background: rgba(0, 0, 0, 0.24);
+    }
+
+    .score {
+      color: var(--success);
+      font-weight: 700;
+    }
+
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(8px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    @keyframes pulse {
+      0%, 100% { opacity: 1; }
+      50% { opacity: 0.45; }
+    }
+
+    @media (max-width: 720px) {
+      body { padding: 8px; }
+      .app { border-radius: 12px; }
+      .msg { max-width: 92%; }
+      button { flex: 1 1 calc(50% - 8px); }
+    }
+  </style>
+</head>
+<body>
+  <main class="app" aria-live="polite">
+    <header class="header">
+      <h1>International Registration Chat System</h1>
+      <div class="status-row">
+        <span id="progressText">Question 1 of 10</span>
+        <span id="ttsStatus">Voice ready</span>
+      </div>
+    </header>
+
+    <section class="progress-wrap">
+      <div class="progress-track"><div id="progressBar" class="progress-bar"></div></div>
+    </section>
+
+    <!-- Chat history area: AI messages left, student messages right -->
+    <section id="chatArea" class="chat-area"></section>
+
+    <!-- Optional typed input for city-name question -->
+    <div id="cityInputWrap" class="city-input-wrap">
+      <input id="cityInput" type="text" placeholder="Type your city name exactly as written in Brazil" />
+      <button id="saveCityBtn" class="primary">Save Typed City</button>
+    </div>
+
+    <p id="listenState" class="meta"></p>
+    <p id="helperText" class="helper"></p>
+
+    <section id="controlPanel" class="controls">
+      <button id="recordBtn" class="primary">Record Answer</button>
+      <button id="redoBtn" disabled>Redo Answer</button>
+      <button id="repeatBtn">Repeat Question</button>
+      <button id="prevBtn">Previous</button>
+      <button id="nextBtn" disabled>Next</button>
+      <button id="finishBtn" class="success" style="display:none;" disabled>Finish</button>
+    </section>
+
+    <!-- Final summary and score section -->
+    <section id="summaryScreen" class="summary">
+      <h2>Final Summary</h2>
+      <p class="score" id="scoreText"></p>
+      <div id="summaryAnswers" class="summary-card"></div>
+      <button id="restartBtn" class="primary">Restart Activity</button>
+    </section>
+  </main>
+
+  <script>
+    // ------------------------------------
+    // Question flow (updated structure)
+    // ------------------------------------
+    const questions = [
+      "Spell your first name.",
+      "Spell your middle name (if you have one).",
+      "Spell your family name.",
+      "How old are you?",
+      "Say your date of birth (example: March fifteenth, nineteen ninety-three).",
+      "Which country do you live in?",
+      "Spell the name of your state.",
+      "Type the name of your city.",
+      "Now spell the name of your city letter by letter.",
+      "What is your profession?"
+    ];
+
+    // Keep exact raw transcripts/typed answers to avoid autocorrecting proper names.
+    const answers = new Array(questions.length).fill("");
+    const confidences = new Array(questions.length).fill(null);
+    let currentIndex = 0;
+    let speakingNow = false;
+
+    // DOM references
+    const chatArea = document.getElementById("chatArea");
+    const progressText = document.getElementById("progressText");
+    const progressBar = document.getElementById("progressBar");
+    const ttsStatus = document.getElementById("ttsStatus");
+    const helperText = document.getElementById("helperText");
+    const listenState = document.getElementById("listenState");
+
+    const cityInputWrap = document.getElementById("cityInputWrap");
+    const cityInput = document.getElementById("cityInput");
+    const saveCityBtn = document.getElementById("saveCityBtn");
+
+    const controlPanel = document.getElementById("controlPanel");
+    const recordBtn = document.getElementById("recordBtn");
+    const redoBtn = document.getElementById("redoBtn");
+    const repeatBtn = document.getElementById("repeatBtn");
+    const prevBtn = document.getElementById("prevBtn");
+    const nextBtn = document.getElementById("nextBtn");
+    const finishBtn = document.getElementById("finishBtn");
+
+    const summaryScreen = document.getElementById("summaryScreen");
+    const scoreText = document.getElementById("scoreText");
+    const summaryAnswers = document.getElementById("summaryAnswers");
+    const restartBtn = document.getElementById("restartBtn");
+
+    // ------------------------------------
+    // Speech Recognition setup (Chrome)
+    // ------------------------------------
+    const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+    let recognition = null;
+
+    if (SpeechRecognition) {
+      recognition = new SpeechRecognition();
+      recognition.lang = "en-US"; // Required language for better consistency in this activity
+      recognition.continuous = false;
+      recognition.interimResults = false;
+      recognition.maxAlternatives = 1;
+    } else {
+      helperText.textContent = "Speech recognition is unavailable. Please use Google Chrome.";
+      helperText.className = "helper error";
+      recordBtn.disabled = true;
+      redoBtn.disabled = true;
+    }
+
+    function isTypedCityQuestion() {
+      return currentIndex === 7;
+    }
+
+    function addMessage(text, sender) {
+      const bubble = document.createElement("div");
+      bubble.className = `msg ${sender === "ai" ? "ai-msg" : "student-msg"}`;
+      bubble.textContent = text;
+      chatArea.appendChild(bubble);
+      chatArea.scrollTop = chatArea.scrollHeight;
+    }
+
+    function setHelper(text, type = "") {
+      helperText.textContent = text;
+      helperText.className = `helper ${type}`.trim();
+    }
+
+    function chooseVoice() {
+      const voices = speechSynthesis.getVoices();
+      return voices.find(v => v.lang === "en-US") || voices.find(v => v.lang.startsWith("en")) || null;
+    }
+
+    function speakQuestion(text) {
+      speechSynthesis.cancel();
+      const utterance = new SpeechSynthesisUtterance(text);
+      utterance.lang = "en-US";
+      const voice = chooseVoice();
+      if (voice) utterance.voice = voice;
+      utterance.rate = 0.95;
+
+      utterance.onstart = () => {
+        speakingNow = true;
+        ttsStatus.textContent = "AI speaking...";
+      };
+      utterance.onend = () => {
+        speakingNow = false;
+        ttsStatus.textContent = "AI finished";
+      };
+      utterance.onerror = () => {
+        speakingNow = false;
+        ttsStatus.textContent = "Voice unavailable";
+      };
+
+      speechSynthesis.speak(utterance);
+    }
+
+    // ------------------------------------
+    // Validation and confidence guidance
+    // ------------------------------------
+    function validationSuggestion(answerText, index, confidence) {
+      const suggestions = [];
+      const cleaned = answerText.trim();
+
+      // Confidence rule explanation:
+      // confidence is provided by Web Speech API from 0.0 to 1.0.
+      // If confidence < 0.75, we show a fixed message and encourage slower speech.
+      if (confidence !== null && confidence < 0.75) {
+        suggestions.push("I did not understand clearly. Please try again and speak slowly.");
+      }
+
+      // Email format hint, if student happens to dictate email-like content.
+      if (/@| at | dot /i.test(cleaned)) {
+        const candidate = cleaned.replace(/\s+at\s+/gi, "@").replace(/\s+dot\s+/gi, ".");
+        if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(candidate)) {
+          suggestions.push("Email tip: use a valid format like name@example.com.");
+        }
+      }
+
+      if (index === 3 && !/\d+/.test(cleaned)) {
+        suggestions.push("Age suggestion: include a number and speak slowly.");
+      }
+
+      if (index === 4) {
+        const hasMonth = /(january|february|march|april|may|june|july|august|september|october|november|december)/i.test(cleaned);
+        if (!hasMonth || cleaned.split(" ").length < 3) {
+          suggestions.push("Date suggestion: say full month + day + year, slowly and clearly.");
+        }
+      }
+
+      if ([0, 1, 2, 6, 8].includes(index) && !(/[\s-]/.test(cleaned))) {
+        suggestions.push("Spelling tip: say letters one by one using spaces or hyphens.");
+      }
+
+      return suggestions;
+    }
+
+    function updateProgress() {
+      progressText.textContent = `Question ${currentIndex + 1} of ${questions.length}`;
+      progressBar.style.width = `${((currentIndex + 1) / questions.length) * 100}%`;
+
+      const hasAnswer = answers[currentIndex].trim().length > 0;
+      prevBtn.disabled = currentIndex === 0;
+      redoBtn.disabled = !hasAnswer;
+
+      if (currentIndex === questions.length - 1) {
+        nextBtn.style.display = "none";
+        finishBtn.style.display = "inline-block";
+        finishBtn.disabled = !hasAnswer;
+      } else {
+        nextBtn.style.display = "inline-block";
+        nextBtn.disabled = !hasAnswer;
+        finishBtn.style.display = "none";
+      }
+
+      cityInputWrap.style.display = isTypedCityQuestion() ? "flex" : "none";
+      recordBtn.disabled = isTypedCityQuestion() || !recognition;
+    }
+
+    function renderQuestion() {
+      chatArea.innerHTML = "";
+      addMessage(questions[currentIndex], "ai");
+
+      if (answers[currentIndex]) {
+        addMessage(`You said: ${answers[currentIndex]}`, "student");
+        setHelper("Answer saved. You can continue or redo.", "success");
+      } else {
+        setHelper("Record your answer. Speak slowly for better recognition.");
+      }
+
+      if (isTypedCityQuestion()) {
+        cityInput.value = answers[currentIndex] || "";
+      }
+
+      updateProgress();
+      speakQuestion(questions[currentIndex]);
+    }
+
+    function scoreActivity() {
+      let points = 0;
+      let checks = 0;
+
+      // Non-empty checks for all answers
+      answers.forEach((a) => {
+        checks += 1;
+        if (a.trim()) points += 1;
+      });
+
+      // Age contains number
+      checks += 1;
+      if (/\d+/.test(answers[3] || "")) points += 1;
+
+      // Date contains month name
+      checks += 1;
+      if (/(january|february|march|april|may|june|july|august|september|october|november|december)/i.test(answers[4] || "")) points += 1;
+
+      // Name appears spelled with spaces/hyphens (first + family)
+      checks += 2;
+      if (/[\s-]/.test(answers[0] || "")) points += 1;
+      if (/[\s-]/.test(answers[2] || "")) points += 1;
+
+      return Math.round((points / checks) * 100);
+    }
+
+    function finishActivity() {
+      chatArea.style.display = "none";
+      cityInputWrap.style.display = "none";
+      controlPanel.style.display = "none";
+      listenState.style.display = "none";
+      helperText.style.display = "none";
+      document.querySelector(".progress-wrap").style.display = "none";
+      summaryScreen.style.display = "block";
+
+      scoreText.textContent = `Final Score: ${scoreActivity()}%`;
+      summaryAnswers.innerHTML = "";
+
+      questions.forEach((q, i) => {
+        const block = document.createElement("div");
+        block.style.marginBottom = "10px";
+        block.innerHTML = `<strong>${i + 1}. ${q}</strong><br>${answers[i] || "(No answer)"}`;
+        summaryAnswers.appendChild(block);
+      });
+    }
+
+    function restartActivity() {
+      for (let i = 0; i < answers.length; i += 1) {
+        answers[i] = "";
+        confidences[i] = null;
+      }
+      currentIndex = 0;
+
+      summaryScreen.style.display = "none";
+      chatArea.style.display = "flex";
+      controlPanel.style.display = "flex";
+      listenState.style.display = "block";
+      helperText.style.display = "block";
+      document.querySelector(".progress-wrap").style.display = "block";
+      renderQuestion();
+    }
+
+    if (recognition) {
+      recognition.onstart = () => {
+        listenState.innerHTML = "<span class='listening'>Listening...</span>";
+        setHelper("Listening... please speak slowly and clearly.");
+      };
+
+      recognition.onresult = (event) => {
+        const result = event.results[0][0];
+        const transcript = result.transcript.trim();
+        const confidence = typeof result.confidence === "number" ? result.confidence : null;
+
+        // Save raw transcript exactly as heard to avoid adapting proper names.
+        answers[currentIndex] = transcript;
+        confidences[currentIndex] = confidence;
+
+        addMessage(`You said: ${transcript}`, "student");
+
+        const hints = validationSuggestion(transcript, currentIndex, confidence);
+        if (hints.length > 0) {
+          const hasLowConfidence = confidence !== null && confidence < 0.75;
+          setHelper(hints.join(" "), hasLowConfidence ? "error" : "");
+        } else {
+          setHelper("Answer saved successfully.", "success");
+        }
+
+        updateProgress();
+      };
+
+      recognition.onerror = (event) => {
+        listenState.textContent = "";
+        setHelper(`Recognition error: ${event.error}. Please try again and speak slowly.`, "error");
+      };
+
+      recognition.onend = () => {
+        listenState.textContent = "";
+      };
+    }
+
+    // Button actions
+    recordBtn.addEventListener("click", () => {
+      if (!recognition || isTypedCityQuestion()) return;
+      if (speakingNow) speechSynthesis.cancel();
+      recognition.start();
+    });
+
+    redoBtn.addEventListener("click", () => {
+      answers[currentIndex] = "";
+      confidences[currentIndex] = null;
+      renderQuestion();
+      if (!isTypedCityQuestion() && recognition) recognition.start();
+    });
+
+    repeatBtn.addEventListener("click", () => {
+      speakQuestion(questions[currentIndex]);
+      setHelper("Question repeated. Speak slowly when ready.", "success");
+    });
+
+    prevBtn.addEventListener("click", () => {
+      if (currentIndex > 0) {
+        currentIndex -= 1;
+        renderQuestion();
+      }
+    });
+
+    nextBtn.addEventListener("click", () => {
+      if (!answers[currentIndex]) return;
+      if (currentIndex < questions.length - 1) {
+        currentIndex += 1;
+        renderQuestion();
+      }
+    });
+
+    saveCityBtn.addEventListener("click", () => {
+      if (!isTypedCityQuestion()) return;
+      const typedValue = cityInput.value.trim();
+      if (!typedValue) {
+        setHelper("Please type your city name before continuing.", "error");
+        return;
+      }
+      answers[currentIndex] = typedValue;
+      confidences[currentIndex] = null;
+      chatArea.innerHTML = "";
+      addMessage(questions[currentIndex], "ai");
+      addMessage(`You said: ${typedValue}`, "student");
+      setHelper("Typed city saved exactly as entered (no auto-correction).", "success");
+      updateProgress();
+    });
+
+    finishBtn.addEventListener("click", () => {
+      if (!answers[currentIndex]) {
+        setHelper("Please answer this question before finishing.", "error");
+        return;
+      }
+      finishActivity();
+    });
+
+    restartBtn.addEventListener("click", restartActivity);
+
+    speechSynthesis.onvoiceschanged = () => {
+      if (currentIndex === 0 && chatArea.children.length === 0) {
+        renderQuestion();
+      }
+    };
+
+    renderQuestion();
+  </script>
+</body>
+</html>
