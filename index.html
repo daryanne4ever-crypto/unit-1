@@ -1,0 +1,314 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Roleplay Interview Trainer</title>
+  <style>
+    :root {
+      --bg: #0f172a;
+      --card: #111827;
+      --muted: #94a3b8;
+      --text: #e2e8f0;
+      --accent: #22d3ee;
+      --good: #22c55e;
+      --warn: #f59e0b;
+    }
+    body {
+      margin: 0;
+      font-family: Inter, Arial, sans-serif;
+      background: linear-gradient(145deg, #020617, #111827);
+      color: var(--text);
+      min-height: 100vh;
+      padding: 24px;
+    }
+    .container { max-width: 960px; margin: 0 auto; }
+    h1 { margin-top: 0; font-size: 28px; }
+    .switcher { display: flex; gap: 12px; margin-bottom: 16px; }
+    button {
+      border: none; border-radius: 10px; padding: 10px 14px; cursor: pointer;
+      font-weight: 600;
+      background: #1f2937; color: var(--text);
+    }
+    button:hover { filter: brightness(1.1); }
+    button.primary { background: var(--accent); color: #0b1120; }
+    button.success { background: var(--good); color: #07130a; }
+    button.warning { background: var(--warn); color: #1c1000; }
+    button:disabled { opacity: .55; cursor: not-allowed; }
+    .card {
+      background: rgba(17, 24, 39, .95);
+      border: 1px solid #334155;
+      border-radius: 14px;
+      padding: 18px;
+      box-shadow: 0 8px 28px rgba(0,0,0,.25);
+    }
+    .hidden { display: none; }
+    .status { color: var(--muted); margin: 6px 0 12px; }
+    .question { font-size: 20px; margin: 10px 0; }
+    .progress-wrap { margin-top: 10px; }
+    .progress-bar {
+      width: 100%; height: 12px; background: #1e293b; border-radius: 999px; overflow: hidden;
+    }
+    .progress-fill { height: 100%; width: 0%; background: linear-gradient(90deg,#22d3ee,#22c55e); transition: width .4s ease; }
+    .grid { display: grid; grid-template-columns: repeat(auto-fit,minmax(120px,1fr)); gap: 8px; margin-top: 12px; }
+    .response {
+      min-height: 52px; background: #0b1220; border: 1px solid #334155; border-radius: 10px; padding: 10px;
+      color: #cbd5e1; margin-top: 8px;
+    }
+    .feedback { margin-top: 8px; color: #a5f3fc; font-weight: 600; }
+    .history { margin-top: 14px; max-height: 360px; overflow: auto; border-top: 1px solid #334155; padding-top: 12px; }
+    .qa { margin-bottom: 10px; background: #0b1220; border-radius: 10px; padding: 10px; }
+    .qa small { color: var(--muted); }
+    .tag { padding: 2px 8px; border-radius: 999px; font-size: 12px; background: #1e293b; color: #bae6fd; }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <h1>Interview Roleplay Trainer</h1>
+    <div class="switcher">
+      <button id="btnRoleplay1" class="primary">Roleplay1</button>
+      <button id="btnRoleplay2" class="success">Roleplay2</button>
+    </div>
+
+    <section id="roleplay1" class="card">
+      <h2>Roleplay1 (legado)</h2>
+      <p class="status">Modo antigo mantido para prática rápida.</p>
+      <ol>
+        <li>Tell us about yourself.</li>
+        <li>Why do you want to study abroad?</li>
+        <li>What are your strengths?</li>
+      </ol>
+    </section>
+
+    <section id="roleplay2" class="card hidden">
+      <h2>Roleplay2 (novo)</h2>
+      <div class="status" id="status">Ready</div>
+      <div><span class="tag" id="qCounter">Question 1 of 20</span></div>
+      <p class="question" id="questionText"></p>
+      <div class="progress-wrap">
+        <div class="progress-bar"><div id="progressFill" class="progress-fill"></div></div>
+      </div>
+      <div class="grid">
+        <button id="recordBtn" class="primary">Record</button>
+        <button id="redoBtn">Redo</button>
+        <button id="repeatBtn">Repeat</button>
+        <button id="prevBtn">Previous</button>
+        <button id="nextBtn">Next</button>
+        <button id="finishBtn" class="warning">Finish Interview</button>
+      </div>
+      <div class="response" id="responseText">Your answer will appear here...</div>
+      <div class="feedback" id="feedback"></div>
+      <div id="finalPanel" class="hidden">
+        <h3>Interview Summary</h3>
+        <p id="finalScore"></p>
+        <button id="restartBtn" class="success">Restart Interview</button>
+        <div class="history" id="history"></div>
+      </div>
+    </section>
+  </div>
+
+  <script>
+    const roleplay1 = document.getElementById('roleplay1');
+    const roleplay2 = document.getElementById('roleplay2');
+    document.getElementById('btnRoleplay1').onclick = () => { roleplay1.classList.remove('hidden'); roleplay2.classList.add('hidden'); };
+    document.getElementById('btnRoleplay2').onclick = () => { roleplay2.classList.remove('hidden'); roleplay1.classList.add('hidden'); startRoleplay2(); };
+
+    const questionsBase = [
+      'Tell us about yourself.',
+      'I didn\'t catch your name. Could you spell it for me?',
+      'How old are you?',
+      'Say your date of birth (example: March fifteenth, nineteen ninety-three).',
+      'Which country do you live in?',
+      'Which state do you live in?',
+      'Which city do you live in?',
+      'What is your profession?',
+      'Why do you want to study abroad?',
+      'Why did you choose Cambridge University?',
+      'What are your goals for this exchange?',
+      'How do you think this experience will help your future?',
+      'What are your strengths?',
+      'What are your weaknesses?',
+      'Describe a challenge you overcame.',
+      'Can you tell us about a project or achievement you are proud of?',
+      'How do you handle difficult situations?',
+      'Why should we choose you?',
+      'Can you give an example of teamwork you were involved in?',
+      'What do you enjoy doing in your free time?'
+    ];
+
+    const positivePool = [
+      (n) => `Good answer, ${n}!`,
+      () => 'Interesting point!',
+      (n) => `Thank you for sharing, ${n}.`,
+      () => 'Excellent point!'
+    ];
+    const transitions = ['Hmm… let me think…', 'Interesting, tell me more…'];
+
+    let state = {
+      current: 0,
+      answers: Array(20).fill(''),
+      feedbacks: Array(20).fill(''),
+      scores: Array(20).fill(0),
+      name: 'candidate',
+      started: false,
+      recognition: null,
+      voices: []
+    };
+
+    const statusEl = document.getElementById('status');
+    const questionText = document.getElementById('questionText');
+    const qCounter = document.getElementById('qCounter');
+    const progressFill = document.getElementById('progressFill');
+    const responseText = document.getElementById('responseText');
+    const feedbackEl = document.getElementById('feedback');
+    const finalPanel = document.getElementById('finalPanel');
+    const finalScore = document.getElementById('finalScore');
+    const history = document.getElementById('history');
+
+    function randomPick(arr) { return arr[Math.floor(Math.random() * arr.length)]; }
+
+    function loadVoices() {
+      state.voices = speechSynthesis.getVoices().filter(v => v.lang && v.lang.startsWith('en'));
+    }
+    loadVoices();
+    if ('speechSynthesis' in window) speechSynthesis.onvoiceschanged = loadVoices;
+
+    function buildQuestion(i) {
+      let q = questionsBase[i];
+      if (i > 1 && state.name && state.name !== 'candidate') q = `${state.name}, ${q}`;
+      return q;
+    }
+
+    function speak(text) {
+      if (!('speechSynthesis' in window)) return;
+      const utterance = new SpeechSynthesisUtterance(text);
+      const maleVoice = state.voices.find(v => /male|david|guy|mark|george/i.test(v.name)) || state.voices[0];
+      if (maleVoice) utterance.voice = maleVoice;
+      utterance.lang = 'en-US';
+      utterance.rate = 0.95;
+      speechSynthesis.cancel();
+      speechSynthesis.speak(utterance);
+    }
+
+    function updateUI() {
+      questionText.textContent = buildQuestion(state.current);
+      qCounter.textContent = `Question ${state.current + 1} of 20`;
+      progressFill.style.width = `${((state.current) / 20) * 100}%`;
+      responseText.textContent = state.answers[state.current] || 'Your answer will appear here...';
+      feedbackEl.textContent = state.feedbacks[state.current] || '';
+      document.getElementById('prevBtn').disabled = state.current === 0;
+      document.getElementById('nextBtn').disabled = state.current === 19;
+    }
+
+    function evaluate(answer) {
+      const words = answer.trim().split(/\s+/).filter(Boolean);
+      let score = 0;
+      if (words.length >= 6) score += 50;
+      if (/\bbecause\b/i.test(answer)) score += 50;
+
+      let feedback = randomPick(positivePool)(state.name);
+      if (!answer.trim()) feedback = `Sorry, I didn't catch that. Can you repeat?`;
+      else if (words.length < 6) feedback = `Could you tell me a bit more, ${state.name}?`;
+      else if (!/\bbecause\b/i.test(answer)) feedback = `Try to explain your answer using 'because'.`;
+
+      return { score, feedback };
+    }
+
+    function saveAnswer(text) {
+      state.answers[state.current] = text;
+      if (state.current === 1 && text.trim()) {
+        state.name = text.replace(/[^a-zA-Z\s-]/g, '').trim().split(' ')[0] || 'candidate';
+        state.feedbacks[state.current] = `Nice to meet you, ${state.name}! Let's continue.`;
+        state.scores[state.current] = 100;
+      } else {
+        const { score, feedback } = evaluate(text);
+        state.feedbacks[state.current] = feedback;
+        state.scores[state.current] = score;
+      }
+      responseText.textContent = text;
+      feedbackEl.textContent = state.feedbacks[state.current];
+      speak(`${randomPick(transitions)} ${state.feedbacks[state.current]}`);
+    }
+
+    function nextQuestion() {
+      if (state.current < 19) {
+        state.current += 1;
+        updateUI();
+        setTimeout(() => speak(buildQuestion(state.current)), 500);
+      }
+    }
+
+    function prevQuestion() {
+      if (state.current > 0) {
+        state.current -= 1;
+        updateUI();
+      }
+    }
+
+    function finishInterview() {
+      const total = state.scores.reduce((a,b)=>a+b,0);
+      const pct = Math.round(total / (20 * 100) * 100);
+      const rank = pct >= 90 ? 'Strong Candidate' : pct >= 70 ? 'Good Potential' : 'Needs Improvement';
+      progressFill.style.width = '100%';
+      finalPanel.classList.remove('hidden');
+      finalScore.textContent = `Candidate strength: ${pct}% — ${rank}`;
+      history.innerHTML = '';
+      questionsBase.forEach((q, i) => {
+        const div = document.createElement('div');
+        div.className = 'qa';
+        div.innerHTML = `<small>Q${i+1}</small><div><strong>${q}</strong></div><div>A: ${state.answers[i] || '-'}</div><div>Feedback: ${state.feedbacks[i] || '-'}</div><div>Score: ${state.scores[i]} / 100</div>`;
+        history.appendChild(div);
+      });
+      speak(`Interview finished, ${state.name}. Candidate strength ${pct} percent. ${rank}.`);
+    }
+
+    function setupRecognition() {
+      const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+      if (!SR) {
+        statusEl.textContent = 'Speech Recognition is not supported in this browser.';
+        return;
+      }
+      state.recognition = new SR();
+      state.recognition.lang = 'en-US';
+      state.recognition.interimResults = false;
+      state.recognition.maxAlternatives = 1;
+
+      state.recognition.onstart = () => statusEl.textContent = 'Listening…';
+      state.recognition.onend = () => statusEl.textContent = 'Ready';
+      state.recognition.onerror = () => statusEl.textContent = 'Sorry, I didn\'t catch that. Can you repeat?';
+      state.recognition.onresult = (event) => {
+        const text = event.results[0][0].transcript || '';
+        saveAnswer(text);
+      };
+    }
+
+    function startRoleplay2() {
+      if (state.started) return;
+      state.started = true;
+      setupRecognition();
+      updateUI();
+      setTimeout(() => speak(buildQuestion(0)), 400);
+    }
+
+    document.getElementById('recordBtn').onclick = () => state.recognition && state.recognition.start();
+    document.getElementById('redoBtn').onclick = () => {
+      state.answers[state.current] = '';
+      state.feedbacks[state.current] = '';
+      state.scores[state.current] = 0;
+      responseText.textContent = 'Recording redone. Press Record.';
+      feedbackEl.textContent = '';
+    };
+    document.getElementById('repeatBtn').onclick = () => speak(buildQuestion(state.current));
+    document.getElementById('nextBtn').onclick = nextQuestion;
+    document.getElementById('prevBtn').onclick = prevQuestion;
+    document.getElementById('finishBtn').onclick = finishInterview;
+    document.getElementById('restartBtn').onclick = () => {
+      state = { ...state, current: 0, answers: Array(20).fill(''), feedbacks: Array(20).fill(''), scores: Array(20).fill(0), name: 'candidate', started: true };
+      finalPanel.classList.add('hidden');
+      updateUI();
+      speak('Interview restarted. Let us begin again.');
+      setTimeout(() => speak(buildQuestion(0)), 600);
+    };
+  </script>
+</body>
+</html>
